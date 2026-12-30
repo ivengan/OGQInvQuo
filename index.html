@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <meta name="theme-color" content="#333333">
-    <title>Corals Invoice System</title>
+    <meta name="theme-color" content="#2F75B5">
+    <title>OGQ Invoice &amp; Quotation System</title>
     <link rel="manifest" href="manifest.json">
-    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
@@ -16,136 +19,406 @@
 
     <style>
         /* --- APP STYLING --- */
-        body { font-family: 'Helvetica', sans-serif; background: #f0f2f5; margin: 0; padding-bottom: 100px; }
-        .app-bar { background: #333; color: white; padding: 15px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        body { font-family: 'Carlito', 'Calibri', 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; margin: 0; padding-bottom: 100px; color: #222; }
+        .app-bar { background: linear-gradient(135deg, #1F4E78, #2F75B5); color: white; padding: 14px 16px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .app-bar h2 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+        .app-bar small { opacity: 0.85; font-size: 12px; }
         .editor-section { padding: 15px; max-width: 800px; margin: 0 auto; }
-        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
-        label { display: block; font-size: 12px; color: #666; margin-top: 10px; font-weight: bold; }
-        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; margin-top: 5px; font-size: 16px; } 
-        #logistics-box, #discount-box { background: #e3f2fd; padding: 10px; border: 1px solid #90caf9; border-radius: 4px; margin-top: 10px; display:none; }
-        #discount-box { background: #fff3cd; border-color: #ffeeba; } 
-        .flex-row { display: flex; gap: 10px; margin-bottom: 5px; }
-        #timeContainer input { margin-bottom: 5px; }
-        .time-controls { display:inline-block; margin-left: 10px; }
-        .btn-mini { padding: 2px 8px; font-size: 12px; border-radius: 4px; border:none; color:white; cursor:pointer; margin-left:2px; }
-        .btn-mini-green { background: #28a745; }
-        .btn-mini-red { background: #dc3545; }
-        .row-inputs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; border-left: 3px solid #007bff; padding-left: 5px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
-        .i-desc { width: 100%; } .i-remark { flex: 2; min-width: 120px; } .i-qty { flex: 1; min-width: 50px; } .i-price { flex: 1; min-width: 60px; }
-        .row-menu { display: flex; gap: 5px; margin-bottom: 5px; margin-left: 20px; border-left: 3px solid #17a2b8; padding-left: 5px; }
-        .row-menu input { background: #f9f9f9; border: 1px dashed #ccc; }
+        .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 15px; }
+        .card h3 { margin: 0 0 10px 0; color: #1F4E78; font-size: 16px; border-bottom: 2px solid #DDEBF7; padding-bottom: 6px; }
+        label { display: block; font-size: 12px; color: #555; margin-top: 10px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; margin-top: 4px; font-size: 16px; font-family: inherit; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #2F75B5; box-shadow: 0 0 0 2px rgba(47,117,181,0.15); }
+        .flex-row { display: flex; gap: 10px; margin-bottom: 4px; }
+        .flex-row > div { flex: 1; }
+
+        .item-editor-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; border-left: 3px solid #2F75B5; padding: 8px 8px 10px 10px; background: #fafcff; border-radius: 0 6px 6px 0; border-bottom: 1px solid #e6eef5; }
+        .item-editor-top { display: flex; gap: 6px; align-items: center; }
+        .item-editor-bottom { display: flex; gap: 6px; align-items: center; }
+        .item-editor-row input { margin-top: 0; }
+        .item-amt-badge { min-width: 90px; text-align: right; font-weight: bold; color: #1F4E78; font-size: 14px; padding: 0 4px; white-space: nowrap; }
+
+        .editor-summary { margin-top: 12px; background: #DDEBF7; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+        .editor-summary-line { display: flex; justify-content: space-between; padding: 2px 0; }
+        .editor-summary-total { font-weight: bold; font-size: 16px; color: #1F4E78; border-top: 1px solid #2F75B5; margin-top: 4px; padding-top: 6px; }
+
         .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
-        .btn { padding: 12px; border: none; border-radius: 5px; font-weight: bold; color: white; cursor: pointer; width: 100%; margin-top: 10px; text-align: center;}
-        .btn-primary { background: #007bff; } .btn-info { background: #17a2b8; } .btn-success { background: #28a745; } .btn-warning { background: #ffc107; color: black; } .btn-danger { background: #dc3545; } .btn-dark { background: #343a40; }
-        .settings-fab { position: fixed; bottom: 20px; left: 20px; background: #444; color: white; padding: 15px; border-radius: 50px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: none; font-weight: bold; z-index: 999; width: auto; cursor: pointer; }
-        .btn-back-floating { display: none; position: fixed; top: 20px; left: 20px; background: #dc3545; color: white; padding: 12px 25px; border-radius: 50px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 2px solid white; font-weight: bold; z-index: 2000; cursor: pointer; font-size: 14px; }
+        .btn { padding: 12px; border: none; border-radius: 6px; font-weight: bold; color: white; cursor: pointer; width: 100%; margin-top: 10px; text-align: center; font-size: 15px; font-family: inherit; }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-primary { background: #2F75B5; }
+        .btn-info { background: #1F4E78; }
+        .btn-success { background: #28a745; }
+        .btn-warning { background: #ffc107; color: #111; }
+        .btn-danger { background: #dc3545; }
+        .btn-dark { background: #343a40; }
+        .btn-del-row { background: #dc3545; color: white; border: none; border-radius: 5px; width: 38px; height: 40px; font-weight: bold; cursor: pointer; flex-shrink: 0; font-size: 16px; }
+        .btn-mini { padding: 3px 8px; font-size: 12px; border-radius: 4px; border: none; color: white; cursor: pointer; }
+        .btn-mini-red { background: #dc3545; }
+
+        .settings-fab { position: fixed; bottom: 20px; left: 20px; background: #1F4E78; color: white; width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: none; font-size: 22px; z-index: 999; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; overflow-y: auto; }
-        .modal-content { background: white; width: 85%; max-width: 500px; margin: 5% auto; padding: 20px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-content { background: white; width: 88%; max-width: 500px; margin: 5% auto; padding: 20px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-content h3 { margin-top: 0; color: #1F4E78; }
         .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
         .list-item-box { padding: 12px; margin-bottom: 8px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; user-select: none; -webkit-user-select: none; position: relative; }
         .list-item-box.editing { padding: 5px; background: #e9ecef; }
         .list-item-input { width: 100%; border: none; background: transparent; font-size: 16px; outline: none; padding: 5px; margin: 0; box-sizing: border-box; }
-        .list-delete-confirm { display:flex; justify-content:space-between; align-items:center; background:#f8d7da; color:#721c24; padding:10px; border-radius:5px; margin-top:5px; font-size:14px; border: 1px solid #f5c6cb; }
-        
+        .list-delete-confirm { display: flex; justify-content: space-between; align-items: center; background: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; margin-top: 5px; font-size: 14px; border: 1px solid #f5c6cb; }
+
+        #db-status { position: fixed; bottom: 8px; right: 8px; font-size: 11px; color: white; padding: 4px 10px; border-radius: 12px; z-index: 3000; background: #666; }
+        #loader { display: none; text-align: center; padding: 12px; background: #fff3cd; color: #856404; border-radius: 5px; margin-top: 8px; font-weight: bold; }
+
         /* --- PREVIEW WRAPPER --- */
-        #preview-wrapper { 
-            display: none; /* HIDDEN BY DEFAULT - Fixed the bug here */
-            position: fixed; 
-            top: 0; left: 0; 
-            width: 100%; height: 100%; 
-            background: #333; 
-            z-index: 1500; 
-            overflow-y: auto; 
-            overflow-x: hidden;
-            padding-bottom: 80px;
-            
-            /* FLEXBOX CENTERING */
+        #preview-wrapper {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #444;
+            z-index: 1500;
+            overflow-y: auto;
+            overflow-x: auto;
+            padding: 20px 0 90px 0;
+            box-sizing: border-box;
             justify-content: center;
-            align-items: flex-start; 
-            padding-top: 20px;
+            align-items: flex-start;
         }
-        
+
         #preview-controls {
             display: none;
             position: fixed; bottom: 0; left: 0; width: 100%;
             background: #fff; border-top: 1px solid #ccc;
-            padding: 15px; box-sizing: border-box;
-            display: flex; gap: 10px; z-index: 2000;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            padding: 12px 15px; box-sizing: border-box;
+            gap: 10px; z-index: 2000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
         }
+        #preview-controls .btn { margin-top: 0; }
 
-        #invoice-paper { 
-            width: 210mm; 
-            min-height: 297mm; 
-            height: auto; 
-            background: white; 
-            margin: 20px auto; 
-            padding: 15mm; 
-            box-sizing: border-box; 
-            position: relative; 
-            color: #000; 
-            transform-origin: top center;
+        /* =========================================================
+           O.G.Q. TRADING INVOICE / QUOTATION PAPER LAYOUT (A4)
+           Exact visual match to Cash_104143_19122026 PDF
+           ========================================================= */
+        #invoice-paper {
+            width: 210mm;
+            min-height: 297mm;
+            height: auto;
+            background: #ffffff;
+            margin: 0 auto;
+            padding: 15mm 13.7mm 14mm 13.7mm;
+            box-sizing: border-box;
+            position: relative;
+            color: #000000;
+            font-family: 'Calibri', 'Carlito', Arial, sans-serif;
             box-shadow: 0 0 20px rgba(0,0,0,0.5);
             text-align: left;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
-        /* --- MOBILE SCALING FIX --- */
-        @media (max-width: 800px) {
+        @media (max-width: 820px) {
             #invoice-paper {
-                zoom: 0.44; /* Fits standard phone width */
-                margin-top: 0;
-                margin-bottom: 100px; 
-                transform: none; 
-            }
-            #preview-wrapper {
-                text-align: center;
-                /* display: block; REMOVED THIS LINE TO FIX THE BUG */
+                zoom: 0.44;
+                margin-bottom: 100px;
             }
         }
 
-        .header-flex { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-        .logo-area { width: 150px; height: 150px; text-align: center; }
-        .logo-img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; border: 2px dotted #333; padding: 5px; }
-        .company-details { text-align: right; font-size: 14px; line-height: 1.4; }
-        .reg-header { font-size: 11px; font-weight: bold; margin-bottom: 5px; display: block; }
-        
-        /* BILL TO GRID */
-        .client-box { border: 1px solid #333; padding: 10px; width: 55%; font-size: 14px; margin-bottom: 10px; float:left; }
-        .bill-grid { display: grid; grid-template-columns: 120px 1fr; gap: 2px; }
-        .bill-label { font-weight: bold; }
-        .bill-val { word-wrap: break-word; }
+        /* Top Header: Company info left, INVOICE + INVOICE#/DATE right */
+        .ogq-top-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+        }
+        .ogq-company-col {
+            width: 56%;
+            padding-top: 10px;
+        }
+        .ogq-company-name {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1F4E78;
+            line-height: 1.1;
+            margin: 0;
+            letter-spacing: 0.2px;
+        }
+        .ogq-company-reg {
+            font-family: Arial, 'Carlito', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            color: #000000;
+            margin-top: 7px;
+            line-height: 1.3;
+        }
+        .ogq-company-addr {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #000000;
+            margin-top: 10px;
+            line-height: 1.72;
+        }
+        .ogq-company-phone {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #000000;
+            margin-top: 2px;
+            line-height: 1.5;
+        }
 
-        .meta-table { float: right; width: 40%; border-collapse: collapse; margin-bottom: 10px; }
-        .meta-table td { border: 1px solid #ccc; padding: 5px; font-size: 12px; }
-        .event-info-box { clear: both; border: 1px solid #ccc; background: #f9f9f9; padding: 10px; margin-bottom: 20px; font-size: 13px; display: flex; justify-content: space-between; }
-        .event-col { width: 32%; }
-        
-        /* THICK BORDER TABLE */
-        .item-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; border: 2px solid #000; }
-        .item-table th { background: #eee; border-bottom: 2px solid #000; border-right: 1px solid #000; padding: 8px; text-align: left; }
-        .item-table th:last-child { border-right: none; }
-        .item-table td { border-right: 1px solid #000; padding: 8px; vertical-align: top; }
-        .item-table td:last-child { border-right: none; }
-        .item-table tbody tr:nth-child(even) { background-color: #f9f9f9; }
-        
-        .totals-section { width: 100%; margin-top: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
-        .words-container { width: 60%; font-size: 12px; font-style: italic; padding-right: 20px; display: flex; align-items: flex-start; }
-        .lbl-ringgit { font-weight: bold; white-space: nowrap; margin-right: 5px; }
-        .val-words { flex: 1; word-wrap: break-word; }
-        .numbers-container { width: 35%; }
-        .totals-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; }
-        .bold { font-weight: bold; }
-        .terms-section { margin-top: 40px; font-size: 11px; clear: both; }
-        .bank-details { width: 100%; margin-bottom: 20px; }
-        .qr-section { width: 400px; text-align: center; border: 2px solid #005EB8; border-radius: 10px; padding: 10px; background: #fff; margin-top: 10px; }
-        .qr-img { width: 320px; height: 460px; object-fit: contain; }
-        #db-status { position: fixed; bottom: 5px; right: 5px; font-size: 10px; color: white; padding: 5px 10px; border-radius: 5px; z-index: 3000; }
-        #loader { display: none; text-align: center; padding: 20px; background: #fff3cd; color: #856404; border-radius: 4px; margin-bottom: 10px; }
+        .ogq-right-col {
+            width: 42.44%;
+        }
+        .ogq-doc-title {
+            font-size: 58px;
+            font-weight: 700;
+            color: #2F75B5;
+            text-align: right;
+            line-height: 0.95;
+            margin: 0 0 64px 0;
+            letter-spacing: 0.5px;
+        }
+        .ogq-doc-title.is-quotation {
+            font-size: 44px;
+            margin-bottom: 74px;
+        }
+
+        /* Blue Bar Meta Tables (INVOICE#/DATE & CUSTOMER ID/TERMS) */
+        .ogq-meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .ogq-meta-table th {
+            background-color: #2F75B5;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            height: 25px;
+            line-height: 25px;
+            text-align: center;
+            padding: 0 4px;
+            border: none;
+        }
+        .ogq-meta-table td {
+            color: #000000;
+            font-weight: 700;
+            font-size: 14px;
+            height: 26px;
+            line-height: 26px;
+            text-align: center;
+            padding: 2px 4px 0 4px;
+            border: none;
+            word-wrap: break-word;
+        }
+
+        /* Middle Section: BILL TO left, CUSTOMER ID / TERMS right */
+        .ogq-mid-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+            margin-top: 18px;
+            min-height: 170px;
+        }
+        .ogq-billto-col {
+            width: 42.35%;
+        }
+        .ogq-blue-bar {
+            background-color: #2F75B5;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            height: 25px;
+            line-height: 25px;
+            padding: 0 14px;
+            box-sizing: border-box;
+        }
+        .ogq-billto-name {
+            font-size: 19.5px;
+            font-weight: 400;
+            color: #000000;
+            margin-top: 8px;
+            padding-left: 2px;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+        .ogq-billto-details {
+            font-size: 13px;
+            font-weight: 400;
+            color: #000000;
+            margin-top: 4px;
+            padding-left: 2px;
+            line-height: 1.5;
+            white-space: pre-line;
+            word-wrap: break-word;
+        }
+
+        /* Items Table */
+        .ogq-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border-bottom: 2px solid #2F75B5;
+        }
+        .ogq-items-table thead th {
+            background-color: #2F75B5;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            height: 26px;
+            line-height: 26px;
+            padding: 0 6px;
+            border: none;
+            text-align: center;
+        }
+        .ogq-items-table thead th.col-desc {
+            text-align: left;
+            padding-left: 14px;
+        }
+        .ogq-items-table tbody td {
+            height: 26px;
+            padding: 2px 6px;
+            font-size: 13.5px;
+            color: #000000;
+            vertical-align: middle;
+            border-bottom: 1px solid #d4d4d4;
+            border-right: 1px solid #d4d4d4;
+            box-sizing: border-box;
+        }
+        .ogq-items-table tbody td:last-child {
+            border-right: none;
+        }
+        .ogq-items-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .ogq-items-table tbody td.td-desc {
+            font-weight: 700;
+            font-size: 14px;
+            text-align: left;
+            padding-left: 3px;
+            word-wrap: break-word;
+        }
+        .ogq-items-table tbody td.td-qty {
+            text-align: center;
+            font-weight: 400;
+        }
+        .ogq-items-table tbody td.td-price {
+            text-align: right;
+            padding-right: 8px;
+            font-weight: 400;
+        }
+        .ogq-items-table tbody td.td-amt {
+            padding: 2px 8px 2px 6px;
+            font-weight: 400;
+        }
+
+        /* Accounting RM Cell (RM left, value right) */
+        .amt-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .amt-dash {
+            padding-right: 14px;
+        }
+
+        /* Bottom Summary + Payment Section */
+        .ogq-bottom-grid {
+            display: flex;
+            align-items: flex-start;
+            width: 100%;
+        }
+        .ogq-bottom-left {
+            width: 57.56%;
+            box-sizing: border-box;
+        }
+        .ogq-thankyou {
+            text-align: center;
+            color: #2F75B5;
+            font-weight: 700;
+            font-style: italic;
+            font-size: 16px;
+            height: 26px;
+            line-height: 26px;
+            margin-top: 2px;
+        }
+        .ogq-payment-box {
+            margin-top: 32px;
+            padding-left: 54px;
+            font-size: 13px;
+            color: #000000;
+            line-height: 1.55;
+        }
+        .ogq-payment-title {
+            margin-bottom: 12px;
+        }
+
+        .ogq-bottom-right {
+            width: 42.44%;
+            box-sizing: border-box;
+        }
+        .ogq-totals-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .ogq-totals-table td {
+            height: 26px;
+            padding: 2px 8px;
+            vertical-align: middle;
+            border: none;
+            box-sizing: border-box;
+        }
+        .ogq-totals-table td.tot-lbl {
+            background-color: #BDD7EE;
+            color: #000000;
+            font-size: 15.5px;
+            font-weight: 400;
+            padding-left: 14px;
+            text-align: left;
+        }
+        .ogq-totals-table td.tot-val {
+            background-color: #DDEBF7;
+            color: #000000;
+            font-size: 15.5px;
+            font-weight: 400;
+            padding: 2px 8px 2px 7px;
+            text-align: right;
+        }
+        .ogq-totals-table tr.row-grand td {
+            height: 28px;
+        }
+        .ogq-totals-table tr.row-grand td.tot-lbl {
+            color: #1F4E78;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .ogq-totals-table tr.row-grand td.tot-val {
+            color: #000000;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Footer */
+        .ogq-footer {
+            margin-top: 34px;
+            text-align: center;
+            font-size: 13px;
+            color: #000000;
+            line-height: 1.45;
+        }
+        .ogq-footer-email {
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
 
-<div class="app-bar"><h2>Corals Invoice System</h2></div>
+<div class="app-bar">
+    <h2>O.G.Q. TRADING</h2>
+    <small>Invoice &amp; Quotation System</small>
+</div>
 <div id="db-status">Connecting...</div>
 
 <div class="editor-section" id="editorUI">
@@ -153,116 +426,267 @@
         <h3>1. Import Previous Invoice (PDF)</h3>
         <input type="file" id="ocrInput" accept="application/pdf">
         <div id="loader">Reading PDF...</div>
-        <button class="btn btn-dark" onclick="triggerFillData()">Import & Fill</button>
+        <button class="btn btn-dark" onclick="triggerFillData()">Import &amp; Fill</button>
     </div>
 
     <div class="card">
-        <h3>2. Details</h3>
-        <label>Document Type</label><select id="docType" onchange="updateDocNoDisplay()"><option>INVOICE</option><option>QUOTATION</option></select>
-        <div class="row-inputs" style="border:none; padding:0;">
-            <label>Invoice/Quote No.</label><input id="invNo" placeholder="Loading..." style="background:#fff; border:2px solid #f0ad4e; font-weight:bold;">
-            <input id="invDate" type="date">
-        </div>
-    </div>
-
-    <div class="card">
-        <h3>3. Client Info</h3>
-        <label>Customer Name</label><input id="clientName" oninput="this.value = this.value.toUpperCase()">
-        <label>Address</label><textarea id="clientAddress" rows="2"></textarea>
+        <h3>2. Document Details</h3>
         <div class="flex-row">
-            <div style="flex:1"><label>Contact No.</label><input id="clientContact"></div>
-            <div style="flex:1"><label>Contact Person</label><input id="contactPerson"></div>
+            <div>
+                <label>Document Type</label>
+                <select id="docType" onchange="updateDocNoDisplay()">
+                    <option value="INVOICE">INVOICE</option>
+                    <option value="QUOTATION">QUOTATION</option>
+                </select>
+            </div>
+            <div>
+                <label id="editorDocNoLabel">Invoice #</label>
+                <input id="invNo" placeholder="104143" style="background:#fff; border:2px solid #2F75B5; font-weight:bold;">
+            </div>
         </div>
-        <label>Date of Event</label><input id="eventDate" type="date">
-        <label>Time(s)</label><div id="timeContainer"></div><div class="time-controls"><button class="btn-mini btn-mini-green" onclick="addTimeInput()">+</button><button class="btn-mini btn-mini-red" onclick="removeTimeInput()">-</button></div>
-        <label>Delivery</label><select id="deliveryMethod" onchange="toggleLogistics()"><option value="Delivery">Delivery</option><option value="Self Pick Up">Self Pick Up</option><option value="Set Up">Set Up</option></select>
-        <div id="logistics-box"><div class="flex-row"><div style="flex:1"><label id="logQtyLabel">Qty</label><input id="logQty" type="number" value="1"></div><div style="flex:1"><label>Price</label><input id="logPrice" type="number"></div></div><div id="setupFeeRow" class="flex-row" style="display:none;"><div style="flex:1"><label>Qty (Set Up)</label><input id="setupQty" type="number" value="1"></div><div style="flex:1"><label>Price</label><input id="setupPrice" type="number"></div></div></div>
-        <label>Remark(s)</label><input id="invRemarks">
+        <div class="flex-row">
+            <div>
+                <label>Date</label>
+                <input id="invDate" type="date">
+            </div>
+            <div>
+                <label>Customer ID</label>
+                <input id="custId" value="001" placeholder="001">
+            </div>
+        </div>
+        <label>Terms</label>
+        <input id="invTerms" list="termsList" value="Due Upon Receipt" placeholder="Due Upon Receipt">
+        <datalist id="termsList">
+            <option value="Due Upon Receipt">
+            <option value="Cash">
+            <option value="COD">
+            <option value="Net 7">
+            <option value="Net 14">
+            <option value="Net 30">
+        </datalist>
+    </div>
+
+    <div class="card">
+        <h3>3. Bill To</h3>
+        <label>Customer / Bill To</label>
+        <input id="clientName" list="customersList" value="Cash" placeholder="e.g. Cash or Customer Name">
+        <label>Additional Details (Optional — Address / Phone)</label>
+        <textarea id="clientDetails" rows="2" placeholder="Leave blank for Cash invoices"></textarea>
     </div>
 
     <div class="card">
         <h3>4. Items</h3>
         <div id="items-container"></div>
-        <div class="btn-group"><button class="btn btn-primary" onclick="addItemRow()">+ Add Services</button><button class="btn btn-info" onclick="addMenuRow()">+ Add Menu</button></div>
-    </div>
+        <button class="btn btn-primary" onclick="addItemRow()">+ Add Item</button>
 
-    <div class="card">
-        <h3><input type="checkbox" id="chkDiscount" onchange="toggleDiscount()"> Add Discount</h3>
-        <div id="discount-box">
-            <div class="flex-row"><select id="discType" style="flex:1" onchange="updateDiscPlaceholder()"><option value="percent">%</option><option value="rm">RM</option></select><input id="discVal" type="number" style="flex:1"></div>
-            <select id="discTarget"><option value="food">Food</option><option value="total">Total</option><option value="transport">Transport</option></select>
-            <select id="waiveTarget"><option value="none">Waive: None</option><option value="transport">Waive Transport</option><option value="setup">Waive Set Up</option></select>
+        <div class="flex-row" style="margin-top: 10px;">
+            <div>
+                <label>Tax Rate (%)</label>
+                <input id="taxRate" type="number" step="any" min="0" value="0" oninput="updateEditorTotals()">
+            </div>
+        </div>
+
+        <div class="editor-summary">
+            <div class="editor-summary-line">
+                <span>Subtotal</span>
+                <span id="edSubtotal">RM 0.00</span>
+            </div>
+            <div class="editor-summary-line">
+                <span>Tax (<span id="edTaxRateDisp">0.00%</span>)</span>
+                <span id="edTax">RM 0.00</span>
+            </div>
+            <div class="editor-summary-line editor-summary-total">
+                <span>TOTAL</span>
+                <span id="edTotal">RM 0.00</span>
+            </div>
         </div>
     </div>
 
     <div class="card">
         <h3>5. Actions</h3>
         <div class="btn-group">
-            <button class="btn btn-success" onclick="enterPreviewMode()">Preview & Convert PDF</button>
+            <button class="btn btn-success" onclick="enterPreviewMode()">Preview &amp; Convert PDF</button>
             <button class="btn btn-warning" onclick="clearForm()">Clear</button>
             <button class="btn btn-dark" onclick="exportExcel()">Export Excel</button>
         </div>
     </div>
 </div>
 
+<!-- SETTINGS MODAL -->
 <div id="settingsModal" class="modal-overlay">
     <div class="modal-content">
         <h3>Settings</h3>
-        <button class="btn btn-info" onclick="openMenuUpdate()">Menu Update</button>
-        <label>Logo</label><input type="file" id="settingLogoInput" accept="image/*">
-        <label>QR</label><input type="file" id="settingQRInput" accept="image/*">
-        <hr><label>Name</label><input id="setCompName"><label>Reg No</label><input id="setRegNo"><label>Addr</label><textarea id="setAddr" rows="3"></textarea><label>Contact</label><input id="setContact"><hr><label>Bank</label><input id="setBank"><label>Acc</label><input id="setAcc"><label>Payable</label><input id="setPayable"><hr><label>Notes</label><textarea id="setNotes" rows="3"></textarea>
-        <div class="modal-buttons"><button class="btn btn-warning" onclick="closeSettings()">Back</button><button class="btn btn-success" onclick="saveSettings()">Save</button></div>
+        <button class="btn btn-info" onclick="openListsMenu()">Manage Products &amp; Customers</button>
+        <hr style="margin:15px 0; border:none; border-top:1px solid #ddd;">
+        <label>Company Name</label><input id="setCompName">
+        <label>Co. Reg. No.</label><input id="setRegNo">
+        <label>Address</label><textarea id="setAddr" rows="3"></textarea>
+        <label>Phone</label><input id="setPhone">
+        <label>Email</label><input id="setEmail">
+        <hr style="margin:15px 0; border:none; border-top:1px solid #ddd;">
+        <label>Bank</label><input id="setBank">
+        <label>A/C No.</label><input id="setAcc">
+        <label>Recipient</label><input id="setRecipient">
+        <label>Default Terms</label><input id="setDefaultTerms">
+        <div class="modal-buttons">
+            <button class="btn btn-warning" onclick="closeSettings()">Back</button>
+            <button class="btn btn-success" onclick="saveSettings()">Save</button>
+        </div>
     </div>
 </div>
-<button class="settings-fab" onclick="openSettings()">⚙</button>
+<button class="settings-fab" onclick="openSettings()" title="Settings">&#9881;</button>
 
-<div id="menuUpdateModal" class="modal-overlay">
+<!-- MANAGE LISTS MENU MODAL -->
+<div id="listsMenuModal" class="modal-overlay">
     <div class="modal-content">
-        <h3>Menu Update</h3>
-        <button class="btn btn-primary" onclick="openListManage('services')">Type Of Services</button>
-        <button class="btn btn-primary" onclick="openListManage('menus')">MENUs</button>
+        <h3>Manage Lists</h3>
+        <button class="btn btn-primary" onclick="openListManage('products')">Products</button>
+        <button class="btn btn-primary" onclick="openListManage('customers')">Customers</button>
         <div class="modal-buttons">
-            <button class="btn btn-warning" onclick="closeMenuUpdate()">Back</button>
+            <button class="btn btn-warning" onclick="closeListsMenu()">Back</button>
         </div>
     </div>
 </div>
 
+<!-- LIST MANAGE MODAL -->
 <div id="listManageModal" class="modal-overlay">
     <div class="modal-content">
         <h3 id="listManageTitle">Manage List</h3>
+        <p style="font-size:12px; color:#666; margin-top:-6px;">Long-press an item (2s) to edit or clear text to delete.</p>
         <button class="btn btn-success" style="margin-bottom:15px;" onclick="addListItem()">+ Add</button>
-        <div id="listManageContainer" style="max-height:300px; overflow-y:auto;">
-            <!-- list items go here -->
-        </div>
+        <div id="listManageContainer" style="max-height:300px; overflow-y:auto;"></div>
         <div class="modal-buttons">
             <button class="btn btn-warning" onclick="closeListManage()">Back</button>
         </div>
     </div>
 </div>
 
+<!-- PREVIEW & PDF PAPER -->
 <div id="preview-wrapper">
     <div id="invoice-paper">
-        <div class="header-flex"><div class="logo-area"><img id="printLogo" class="logo-img"></div><div class="company-details"><h2 id="dispCompName"></h2><span id="dispRegHeader" class="reg-header"></span><p><span id="dispAddr"></span><br><span id="dispContactInfo"></span></p></div></div><hr style="border:1px solid #333;">
-        
-        <div style="overflow: hidden; margin-top: 20px;">
-            <div class="client-box">
-                <div style="margin-bottom:5px;"><strong>Bill To:</strong></div>
-                <div class="bill-grid">
-                    <div class="bill-label">Customer:</div><div class="bill-val" id="dispClientName"></div>
-                    <div class="bill-label">Address:</div><div class="bill-val" id="dispClientAddr"></div>
-                    <div class="bill-label">Contact Person:</div><div class="bill-val" id="dispContact"></div>
-                </div>
+        <!-- TOP HEADER -->
+        <div class="ogq-top-grid">
+            <div class="ogq-company-col">
+                <div class="ogq-company-name" id="dispCompName">O.G.Q. TRADING</div>
+                <div class="ogq-company-reg" id="dispRegNo">(Co. Reg. no.: KT0579803-V)</div>
+                <div class="ogq-company-addr" id="dispAddr">41, JALAN DU 3/4, TMN DAMAI UTAMA,<br>74180 PUCHONG, SELANGOR</div>
+                <div class="ogq-company-phone" id="dispPhone">+ 60 10- 8039091</div>
             </div>
-            <table class="meta-table"><tr><td style="background:#eee;font-weight:bold;" id="lblDocNo">NO.</td><td id="dispInvNo"></td></tr><tr><td style="background:#eee;font-weight:bold;">DATE</td><td id="dispDate"></td></tr></table>
+            <div class="ogq-right-col">
+                <div class="ogq-doc-title" id="dispDocTitle">INVOICE</div>
+                <table class="ogq-meta-table">
+                    <thead>
+                        <tr>
+                            <th style="width:50%;" id="lblDocNo">INVOICE #</th>
+                            <th style="width:50%;">DATE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="dispInvNo">104143</td>
+                            <td id="dispDate">19-12-2026</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <div class="event-info-box"><div class="event-col"><strong>Date:</strong><br><span id="dispEventDate">-</span></div><div class="event-col"><strong>Time:</strong><br><span id="dispEventTime">-</span></div><div class="event-col"><strong>Method:</strong><br><span id="dispMethod">-</span></div></div>
-        <table class="item-table"><thead><tr><th width="5%">No</th><th width="45%">Desc</th><th width="15%">Qty</th><th width="15%">Price</th><th width="20%">Total</th></tr></thead><tbody id="printItemsBody"></tbody></table>
-        <div style="margin-top:10px; font-size:12px;"><strong>Remarks:</strong> <span id="dispRemarks"></span></div>
-        <div class="totals-section"><div class="words-container"><span class="lbl-ringgit">Ringgit M'sia</span><span class="val-words" id="dispWords"></span></div><div class="numbers-container"><div class="totals-row"><span>Sub:</span> <span>RM <span id="dispSub"></span></span></div><div class="totals-row" id="rowDiscount" style="display:none;color:red;"><span>Disc:</span> <span>- RM <span id="dispDisc"></span></span></div><div class="totals-row bold" style="border-top:2px solid #333;"><span>Total:</span> <span>RM <span id="dispTotal"></span></span></div></div></div>
-        <div class="terms-section"><div class="bank-details"><p><strong>NOTES:</strong><br><span id="dispNotes"></span></p><p style="border:1px solid #ccc; padding:10px;"><strong>BANK DETAILS:</strong><br>Bank: <span id="dispBank"></span><br>Acc: <span id="dispAcc"></span><br>Payable To: <span id="dispPayable"></span><br><small id="dispRegFooter"></small></p><div class="qr-section"><div style="background:#005EB8;color:white;font-weight:bold;">WE PREFER</div><img id="printQR" class="qr-img"><div>Scan to Pay</div></div></div></div>
+        <!-- BILL TO & CUSTOMER ID / TERMS -->
+        <div class="ogq-mid-grid">
+            <div class="ogq-billto-col">
+                <div class="ogq-blue-bar">BILL TO</div>
+                <div class="ogq-billto-name" id="dispClientName">Cash</div>
+                <div class="ogq-billto-details" id="dispClientDetails"></div>
+            </div>
+            <div class="ogq-right-col">
+                <table class="ogq-meta-table">
+                    <thead>
+                        <tr>
+                            <th style="width:50%;">CUSTOMER ID</th>
+                            <th style="width:50%;">TERMS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="dispCustId">001</td>
+                            <td id="dispTerms">Due Upon Receipt</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ITEMS TABLE -->
+        <table class="ogq-items-table">
+            <colgroup>
+                <col style="width:57.56%;">
+                <col style="width:7.62%;">
+                <col style="width:14.52%;">
+                <col style="width:20.29%;">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th class="col-desc">DESCRIPTION</th>
+                    <th>QTY</th>
+                    <th>UNIT PRICE</th>
+                    <th>AMOUNT</th>
+                </tr>
+            </thead>
+            <tbody id="printItemsBody"></tbody>
+        </table>
+
+        <!-- SUMMARY & PAYMENT DETAILS -->
+        <div class="ogq-bottom-grid" id="summarySection">
+            <div class="ogq-bottom-left">
+                <div class="ogq-thankyou">Thank you for your business!</div>
+                <div class="ogq-payment-box">
+                    <div class="ogq-payment-title">Payment details:</div>
+                    <div>Bank: <span id="dispBank">MAYBANK</span></div>
+                    <div>A/C no.: <span id="dispAcc">501084899942</span></div>
+                    <div>Recipient: <span id="dispRecipient">O.G.Q. TRADING</span></div>
+                </div>
+            </div>
+            <div class="ogq-bottom-right">
+                <table class="ogq-totals-table">
+                    <colgroup>
+                        <col style="width:52.18%;">
+                        <col style="width:47.82%;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td class="tot-lbl">SUBTOTAL</td>
+                            <td class="tot-val">
+                                <div class="amt-flex"><span>RM</span><span id="dispSub">0.00</span></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="tot-lbl">TAX RATE</td>
+                            <td class="tot-val"><span id="dispTaxRate">0.00%</span></td>
+                        </tr>
+                        <tr>
+                            <td class="tot-lbl">TAX</td>
+                            <td class="tot-val" id="dispTaxCell">
+                                <div class="amt-flex"><span></span><span class="amt-dash">-</span></div>
+                            </td>
+                        </tr>
+                        <tr class="row-grand">
+                            <td class="tot-lbl">TOTAL</td>
+                            <td class="tot-val">
+                                <div class="amt-flex"><span>RM</span><span id="dispTotal">0.00</span></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="ogq-footer" id="footerSection">
+            <div>If you have any questions about this <span id="dispFooterDocType">invoice</span>, please contact</div>
+            <div class="ogq-footer-email">[Email: <span id="dispEmail">ogqtrading@gmail.com</span>]</div>
+        </div>
     </div>
+
     <div id="preview-controls">
         <button class="btn btn-warning" onclick="exitPreviewMode()">Back to Edit</button>
         <button id="btnConvert" class="btn btn-success" onclick="printPDF()">Convert PDF</button>
@@ -272,8 +696,7 @@
 <script>
     // --- INIT ---
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-    
-    // ⬇️ PASTE FIREBASE KEYS HERE ⬇️
+
     const firebaseConfig = {
       apiKey: "AIzaSyDTfaymCIAXrSJJIGFKI9uUKmbKiYGeqOk",
       authDomain: "coralsinvoicedb.firebaseapp.com",
@@ -284,134 +707,268 @@
       appId: "1:993211696860:web:2e971078ececdff03ed619"
     };
 
+    const MIN_TABLE_ROWS = 13;
+
+    const DEFAULT_SETTINGS = {
+        name: "O.G.Q. TRADING",
+        reg: "KT0579803-V",
+        addr: "41, JALAN DU 3/4, TMN DAMAI UTAMA,<br>74180 PUCHONG, SELANGOR",
+        phone: "+ 60 10- 8039091",
+        email: "ogqtrading@gmail.com",
+        bank: "MAYBANK",
+        acc: "501084899942",
+        recipient: "O.G.Q. TRADING",
+        defaultTerms: "Due Upon Receipt"
+    };
+
+    const DEFAULT_LISTS = {
+        products: [
+            "Chicken whole leg",
+            "Chicken thigh debone",
+            "Chicken drumstick"
+        ],
+        customers: [
+            "Cash"
+        ]
+    };
+
     let db = null;
-    let currentSettings = { name: "CORALS CAFE", reg: "", addr: "", contact: "", bank: "", acc: "", payable: "", notes: "", logo: "", qr: "" };
-    let listsData = { services: [], menus: [] };
+    let currentSettings = { ...DEFAULT_SETTINGS };
+    let listsData = { products: [...DEFAULT_LISTS.products], customers: [...DEFAULT_LISTS.customers] };
     let currentListType = '';
     let longPressTimer;
-    let liveInvNo = 1771, liveQtNo = 238;
+    let liveInvNo = 104143;
+    let liveQtNo = 1001;
 
-    try { if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); } db = firebase.database(); } catch (e) { console.error(e); }
+    try {
+        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        db = firebase.database();
+    } catch (e) {
+        console.error(e);
+    }
 
-    // --- HELPER FUNCTIONS ---
+    // --- HELPERS ---
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatMoney(num) {
+        return (Number(num) || 0).toLocaleString('en-MY', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function formatQty(val) {
+        if (val === '' || val === null || val === undefined || isNaN(val)) return '';
+        const n = Number(val);
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(4)));
+    }
+
+    function formatDateDDMMYYYY(d) {
+        if (!d) return "";
+        const [y, m, day] = d.split("-");
+        return `${day}-${m}-${y}`;
+    }
+
+    function formatDateCompact(d) {
+        if (!d) return "";
+        const [y, m, day] = d.split("-");
+        return `${day}${m}${y}`;
+    }
+
     function getItemsFromDOM() {
         const container = document.getElementById('items-container');
         const data = [];
         for (let i = 0; i < container.children.length; i++) {
-            const row = container.children[i]; 
-            const type = row.getAttribute('data-type');
-            if(type === 'item') {
-                const cb = row.querySelector('input[type="checkbox"]');
-                data.push({ 
-                    type: 'item', 
-                    desc: row.querySelector('.i-desc').value, 
-                    remark: row.querySelector('.i-remark').value, 
-                    qty: parseFloat(row.querySelector('.i-qty').value) || 0, 
-                    price: parseFloat(row.querySelector('.i-price').value) || 0, 
-                    time: row.querySelector('.i-time') ? row.querySelector('.i-time').value : '',
-                    date: row.querySelector('.i-date') ? row.querySelector('.i-date').value : '',
-                    tilChecked: cb ? cb.checked : false,
-                    tilDate: row.querySelector('.i-til-date') ? row.querySelector('.i-til-date').value : '',
-                    isLogistics: false,
-                    menus: [] 
-                });
-            } else if (type === 'menu') { 
-                if(data.length > 0) {
-                    data[data.length-1].menus.push({
-                        desc: row.querySelector('.i-desc').value,
-                        remark: row.querySelector('.i-menu-remark') ? row.querySelector('.i-menu-remark').value : ''
-                    });
-                }
-            }
+            const row = container.children[i];
+            const desc = row.querySelector('.i-desc').value.trim();
+            const qtyRaw = row.querySelector('.i-qty').value;
+            const priceRaw = row.querySelector('.i-price').value;
+            const qty = parseFloat(qtyRaw);
+            const price = parseFloat(priceRaw);
+            if (!desc && isNaN(qty) && isNaN(price)) continue;
+            data.push({
+                desc,
+                qty: isNaN(qty) ? 0 : qty,
+                price: isNaN(price) ? 0 : price
+            });
         }
-        const method = document.getElementById('deliveryMethod').value;
-        const lQ = parseFloat(document.getElementById('logQty').value) || 0; const lP = parseFloat(document.getElementById('logPrice').value) || 0;
-        const sQ = parseFloat(document.getElementById('setupQty').value) || 0; const sP = parseFloat(document.getElementById('setupPrice').value) || 0;
-        if (method === 'Delivery') { data.push({ type: 'item', desc: 'DELIVERY', remark: '-All within Klang Valley', qty: lQ, price: lP, isLogistics: true, subType: 'transport', menus: [] }); } 
-        else if (method === 'Set Up') {
-            data.push({ type: 'item', desc: 'TRANSPORT STANDARD', remark: '-All within Klang Valley', qty: lQ, price: lP, isLogistics: true, subType: 'transport', menus: [] });
-            data.push({ type: 'item', desc: 'SET UP', remark: "-Inclusive of (2) attendants for 3 hour(s), subsequent hour would be RM30/pax.\n-Set up & tear down for decorations", qty: sQ, price: sP, isLogistics: true, subType: 'setup', menus: [] });
-        } else if (method === 'Self Pick Up') { data.push({ type: 'item', desc: 'SELF PICK UP', remark: '', qty: 0, price: 0, isLogistics: true, menus: [] }); }
         return data;
     }
-    
+
     function applySettingsToUI(s) {
-        document.getElementById('dispCompName').innerText = s.name; document.getElementById('dispRegHeader').innerText = s.reg;
-        document.getElementById('dispAddr').innerHTML = s.addr; document.getElementById('dispContactInfo').innerText = s.contact;
-        document.getElementById('dispBank').innerText = s.bank; document.getElementById('dispAcc').innerText = s.acc;
-        document.getElementById('dispPayable').innerText = s.payable; document.getElementById('dispRegFooter').innerText = s.reg;
-        document.getElementById('dispNotes').innerHTML = s.notes;
-        if(s.logo) document.getElementById('printLogo').src = s.logo; if(s.qr) document.getElementById('printQR').src = s.qr;
+        const merged = { ...DEFAULT_SETTINGS, ...s };
+        currentSettings = merged;
+        document.getElementById('dispCompName').innerText = merged.name;
+        const regText = merged.reg ? `(Co. Reg. no.: ${merged.reg})` : '';
+        document.getElementById('dispRegNo').innerText = regText;
+        document.getElementById('dispRegNo').style.display = regText ? 'block' : 'none';
+        document.getElementById('dispAddr').innerHTML = merged.addr;
+        document.getElementById('dispPhone').innerText = merged.phone;
+        document.getElementById('dispEmail').innerText = merged.email;
+        document.getElementById('dispBank').innerText = merged.bank;
+        document.getElementById('dispAcc').innerText = merged.acc;
+        document.getElementById('dispRecipient').innerText = merged.recipient;
     }
-    function resetDates() { document.getElementById('invDate').valueAsDate = new Date(); document.getElementById('eventDate').valueAsDate = new Date(); }
-    function addTimeInput(val="") { const c=document.getElementById('timeContainer'); const i=document.createElement('input'); i.type='time'; i.className='evt-time-input'; i.value=val; i.style.width="100%"; c.appendChild(i); }
-    function removeTimeInput() { const c=document.getElementById('timeContainer'); if(c.children.length>0) c.removeChild(c.lastChild); }
-    function addItemRow() { 
-        const id=Date.now(); 
+
+    function resetDates() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        document.getElementById('invDate').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addItemRow(desc = '', qty = '', price = '') {
+        const id = 'row-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+        const amt = (parseFloat(qty) || 0) * (parseFloat(price) || 0);
         document.getElementById('items-container').insertAdjacentHTML('beforeend', `
-            <div class="row-inputs" data-type="item" id="row-${id}" style="flex-direction:column; gap:5px;">
-                <div style="display:flex; width:100%; gap:5px;">
-                    <input placeholder="Type of Services" list="servicesList" class="i-desc" style="flex:1;" oninput="this.value=this.value.toUpperCase()">
-                    <button class="btn-danger" style="width:40px;" onclick="removeRow('${id}')">X</button>
+            <div class="item-editor-row" id="${id}">
+                <div class="item-editor-top">
+                    <input placeholder="Description (e.g. Chicken whole leg)" list="productsList" class="i-desc" value="${escapeHtml(desc)}" style="flex:1;">
+                    <button class="btn-del-row" onclick="removeRow('${id}')" title="Remove">&#215;</button>
                 </div>
-                <div style="display:flex; width:100%; gap:5px; align-items:center; flex-wrap:wrap;">
-                    <input type="number" placeholder="Qty" class="i-qty" style="flex:1; min-width:50px; padding:10px 5px;">
-                    <input type="number" placeholder="Price" class="i-price" style="flex:1; min-width:60px; padding:10px 5px;">
-                    <input type="time" class="i-time" style="flex:1.5; min-width:90px; padding:10px 2px;">
-                    <input type="date" class="i-date" style="flex:2; min-width:110px; padding:10px 2px;">
-                    <label style="margin:0; font-weight:normal; display:flex; align-items:center; gap:2px;"><input type="checkbox" style="width:auto; margin:0;" onchange="document.getElementById('til-${id}').style.display=this.checked?'block':'none'"> Til</label>
-                    <input type="date" class="i-til-date" id="til-${id}" style="flex:2; min-width:110px; padding:10px 2px; display:none;">
+                <div class="item-editor-bottom">
+                    <input type="number" step="any" min="0" placeholder="Qty" class="i-qty" value="${escapeHtml(qty)}" style="flex:1;" oninput="updateEditorTotals()">
+                    <input type="number" step="any" min="0" placeholder="Unit Price (RM)" class="i-price" value="${escapeHtml(price)}" style="flex:1.2;" oninput="updateEditorTotals()">
+                    <div class="item-amt-badge">RM ${formatMoney(amt)}</div>
                 </div>
-                <div style="display:flex; width:100%; gap:5px;">
-                    <input placeholder="Remark(s)" class="i-remark" style="width:100%;">
-                </div>
-            </div>`); 
+            </div>
+        `);
+        updateEditorTotals();
     }
-    function addMenuRow() { const id=Date.now(); document.getElementById('items-container').insertAdjacentHTML('beforeend', `<div class="row-menu" data-type="menu" id="row-${id}"><span style="padding:10px; font-weight:bold; color:#17a2b8;">↳</span><input placeholder="Menu Detail" list="menusList" class="i-desc" style="flex:2;"><input placeholder="Remark" class="i-menu-remark" style="flex:1;"><button class="btn-danger" style="width:40px;" onclick="removeRow('${id}')">X</button></div>`); }
-    function removeRow(id) { document.getElementById(`row-${id}`).remove(); }
-    function toggleLogistics() { const m=document.getElementById('deliveryMethod').value; document.getElementById('logistics-box').style.display = (m==='Self Pick Up')?'none':'block'; document.getElementById('setupFeeRow').style.display = (m==='Set Up')?'flex':'none'; document.getElementById('logQtyLabel').innerText=(m==='Delivery')?'Qty (Trips)':'Qty (Trans)'; }
-    function toggleDiscount() { document.getElementById('discount-box').style.display=document.getElementById('chkDiscount').checked?'block':'none'; }
-    function updateDiscPlaceholder() { document.getElementById('discVal').placeholder=(document.getElementById('discType').value==='percent')?'%':'RM'; }
-    function formatTime12hr(t) { if(!t) return ""; let [h,m] = t.split(":"); let ap = h>=12?'PM':'AM'; h=h%12||12; return `${h}:${m} ${ap}`; }
-    function getAllTimeStrings() { const i = document.querySelectorAll('.evt-time-input'); const t = []; i.forEach(x => { if(x.value) t.push(formatTime12hr(x.value)); }); return t.length > 0 ? t.join(" & ") : "-"; }
-    function formatSentenceCase(el) { if(!el.value) return; el.value = el.value.charAt(0).toUpperCase() + el.value.slice(1).toLowerCase(); }
-    function numToWords(n) { const a = ['','one ','two ','three ','four ','five ','six ','seven ','eight ','nine ','ten ','eleven ','twelve ','thirteen ','fourteen ','fifteen ','sixteen ','seventeen ','eighteen ','nineteen ']; const b = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety']; if((n=n.toString()).length>9) return 'overflow'; let n_a = ('000000000'+n).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/); if(!n_a) return; let str=''; str+=(n_a[1]!=0)?(a[Number(n_a[1])]||b[n_a[1][0]]+' '+a[n_a[1][1]])+'crore ':''; str+=(n_a[2]!=0)?(a[Number(n_a[2])]||b[n_a[2][0]]+' '+a[n_a[2][1]])+'lakh ':''; str+=(n_a[3]!=0)?(a[Number(n_a[3])]||b[n_a[3][0]]+' '+a[n_a[3][1]])+'thousand ':''; str+=(n_a[4]!=0)?(a[Number(n_a[4])]||b[n_a[4][0]]+' '+a[n_a[4][1]])+'hundred ':''; str+=(n_a[5]!=0)?((str!='')?'and ':'')+(a[Number(n_a[5])]||b[n_a[5][0]]+' '+a[n_a[5][1]]):''; return str.trim(); }
-    function getMoneyText(t) { let s=t.toString(); let p=s.split("."); let r=parseInt(p[0]); let sc=p.length>1?parseInt(p[1].padEnd(2,'0').substring(0,2)):0; let txt=numToWords(r)+" "; if(sc>0) txt+="and "+numToWords(sc)+" sen"; return (txt.trim()+" ONLY").toUpperCase(); }
-    function formatDateDDMMYYYY(d) { if(!d) return ""; const [y, m, day] = d.split("-"); return `${day}-${m}-${y}`; }
+
+    function removeRow(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+        if (document.getElementById('items-container').children.length === 0) {
+            addItemRow();
+        }
+        updateEditorTotals();
+    }
+
+    function updateEditorTotals() {
+        const container = document.getElementById('items-container');
+        let subtotal = 0;
+        for (let i = 0; i < container.children.length; i++) {
+            const row = container.children[i];
+            const q = parseFloat(row.querySelector('.i-qty').value) || 0;
+            const p = parseFloat(row.querySelector('.i-price').value) || 0;
+            const amt = q * p;
+            subtotal += amt;
+            const badge = row.querySelector('.item-amt-badge');
+            if (badge) badge.innerText = 'RM ' + formatMoney(amt);
+        }
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const tax = subtotal * (taxRate / 100);
+        const total = subtotal + tax;
+
+        document.getElementById('edSubtotal').innerText = 'RM ' + formatMoney(subtotal);
+        document.getElementById('edTaxRateDisp').innerText = taxRate.toFixed(2) + '%';
+        document.getElementById('edTax').innerText = 'RM ' + formatMoney(tax);
+        document.getElementById('edTotal').innerText = 'RM ' + formatMoney(total);
+    }
 
     // --- MAIN INIT ---
     window.onload = function() {
-        if('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
-        addItemRow(); resetDates(); addTimeInput(); toggleLogistics(); initDataLoad();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+        applySettingsToUI(DEFAULT_SETTINGS);
+        updateDatalists();
+        addItemRow();
+        resetDates();
+        initDataLoad();
     };
+
+    function loadLocalFallback() {
+        const s = localStorage.getItem('ogq_settings');
+        if (s) {
+            try { applySettingsToUI(JSON.parse(s)); } catch (e) {}
+        }
+        const l = localStorage.getItem('ogq_lists');
+        if (l) {
+            try {
+                const parsed = JSON.parse(l);
+                listsData = {
+                    products: parsed.products || [...DEFAULT_LISTS.products],
+                    customers: parsed.customers || [...DEFAULT_LISTS.customers]
+                };
+                updateDatalists();
+            } catch (e) {}
+        }
+        liveInvNo = parseInt(localStorage.getItem('ogq_lastInvNo'), 10) || 104143;
+        liveQtNo = parseInt(localStorage.getItem('ogq_lastQtNo'), 10) || 1001;
+        updateDocNoDisplay();
+    }
 
     function initDataLoad() {
         const st = document.getElementById('db-status');
-        if(db) {
-            st.innerText="DB: Connected"; st.style.background="#28a745";
-            db.ref('settings').on('value', s => { if(s.val()) { currentSettings=s.val(); applySettingsToUI(s.val()); }});
-            db.ref('counters').on('value', s => { if(s.val()) { liveInvNo=s.val().invoice||1771; liveQtNo=s.val().quotation||238; updateDocNoDisplay(); } else db.ref('counters').set({invoice:1771,quotation:238}); });
-            db.ref('lists').on('value', s => { if(s.val()) { listsData=s.val(); if(!listsData.services) listsData.services=[]; if(!listsData.menus) listsData.menus=[]; if(document.getElementById('listManageModal').style.display==='block') renderList(); updateDatalists(); }});
+        loadLocalFallback();
+
+        if (db) {
+            st.innerText = "DB: Connected";
+            st.style.background = "#28a745";
+
+            db.ref('ogq/settings').on('value', s => {
+                if (s.val()) {
+                    applySettingsToUI(s.val());
+                    localStorage.setItem('ogq_settings', JSON.stringify(currentSettings));
+                } else {
+                    db.ref('ogq/settings').set(DEFAULT_SETTINGS).catch(() => {});
+                }
+            }, () => {
+                st.innerText = "Mode: Local";
+                st.style.background = "#6c757d";
+            });
+
+            db.ref('ogq/counters').on('value', s => {
+                if (s.val()) {
+                    liveInvNo = s.val().invoice || 104143;
+                    liveQtNo = s.val().quotation || 1001;
+                    updateDocNoDisplay();
+                } else {
+                    db.ref('ogq/counters').set({ invoice: 104143, quotation: 1001 }).catch(() => {});
+                }
+            }, () => {});
+
+            db.ref('ogq/lists').on('value', s => {
+                if (s.val()) {
+                    listsData = s.val();
+                    if (!listsData.products) listsData.products = [...DEFAULT_LISTS.products];
+                    if (!listsData.customers) listsData.customers = [...DEFAULT_LISTS.customers];
+                    localStorage.setItem('ogq_lists', JSON.stringify(listsData));
+                    if (document.getElementById('listManageModal').style.display === 'block') renderList();
+                    updateDatalists();
+                } else {
+                    db.ref('ogq/lists').set(DEFAULT_LISTS).catch(() => {});
+                }
+            }, () => {});
         } else {
-            st.innerText="Mode: Local"; st.style.background="#dc3545";
-            const s=localStorage.getItem('compSettings'); if(s) applySettingsToUI(JSON.parse(s));
-            const l=localStorage.getItem('compLists'); if(l) { listsData=JSON.parse(l); if(!listsData.services) listsData.services=[]; if(!listsData.menus) listsData.menus=[]; updateDatalists(); }
-            liveInvNo=parseInt(localStorage.getItem('lastInvNo'))||1771; liveQtNo=parseInt(localStorage.getItem('lastQtNo'))||238; updateDocNoDisplay();
+            st.innerText = "Mode: Local";
+            st.style.background = "#6c757d";
         }
     }
 
-    // --- PDF IMPORT ---
+    // --- PDF IMPORT (O.G.Q. TRADING FORMAT) ---
     function triggerFillData() {
         const f = document.getElementById('ocrInput').files[0];
-        if(!f) { alert("Select PDF"); return; }
-        document.getElementById('loader').style.display='block';
-        
-        const fname = f.name.replace('.pdf','');
-        if(fname.includes(" - ")) {
-            const parts = fname.split(" - ");
-            const no = parts[0].match(/(\d+)/);
-            if(no) document.getElementById('invNo').value = no[0];
-            if(parts[1]) document.getElementById('clientName').value = parts[1].trim().toUpperCase();
+        if (!f) { alert("Please select a PDF file first."); return; }
+        document.getElementById('loader').style.display = 'block';
+
+        // Parse filename convention: e.g. Cash_104143_19122026.pdf
+        const fname = f.name.replace(/\.pdf$/i, '');
+        const fnMatch = fname.match(/^([^_]+)_(\d+)_(\d{8})/);
+        if (fnMatch) {
+            document.getElementById('clientName').value = fnMatch[1].trim();
+            document.getElementById('invNo').value = fnMatch[2];
+            const ds = fnMatch[3];
+            document.getElementById('invDate').value = `${ds.slice(4,8)}-${ds.slice(2,4)}-${ds.slice(0,2)}`;
         }
 
         const r = new FileReader();
@@ -419,238 +976,311 @@
             pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(pdf => {
                 pdf.getPage(1).then(page => {
                     page.getTextContent().then(content => {
-                        const items = content.items.map(i => ({ str: i.str, y: i.transform[5], x: i.transform[4] }));
-                        items.sort((a,b) => {
-                           const yDiff = b.y - a.y;
-                           if (Math.abs(yDiff) < 6) return a.x - b.x; 
-                           return yDiff;
+                        const items = content.items
+                            .filter(i => i.str && i.str.trim() !== '')
+                            .map(i => ({ str: i.str.trim(), y: i.transform[5], x: i.transform[4] }));
+
+                        // Group into visual lines by Y coordinate
+                        items.sort((a, b) => {
+                            const yDiff = b.y - a.y;
+                            if (Math.abs(yDiff) < 6) return a.x - b.x;
+                            return yDiff;
                         });
-                        let text = "";
-                        let lastY = -1;
-                        items.forEach(i => {
-                            if (lastY !== -1 && Math.abs(i.y - lastY) > 6) text += "\n";
-                            else text += " ";
-                            text += i.str;
-                            lastY = i.y;
+
+                        const lines = [];
+                        let curLine = [];
+                        let lastY = null;
+                        items.forEach(it => {
+                            if (lastY !== null && Math.abs(it.y - lastY) > 6) {
+                                lines.push(curLine);
+                                curLine = [];
+                            }
+                            curLine.push(it);
+                            lastY = it.y;
                         });
-                        parsePDF(text);
-                        document.getElementById('loader').style.display='none';
+                        if (curLine.length) lines.push(curLine);
+
+                        parseOGQPDF(lines);
+                        document.getElementById('loader').style.display = 'none';
                     });
                 });
+            }).catch(err => {
+                document.getElementById('loader').style.display = 'none';
+                alert("Could not read PDF: " + err.message);
             });
         };
         r.readAsArrayBuffer(f);
     }
 
-    function parsePDF(txt) {
-        alert("Extracted!");
-        
-        const inv = txt.match(/(?:NO|INV)[.:\s]*([0-9]+)/i); 
-        if(inv && (!document.getElementById('invNo').value || document.getElementById('invNo').value == "Loading...")) document.getElementById('invNo').value=inv[1];
-        
-        const billIdx = txt.indexOf("Bill To:");
-        if(billIdx > -1) {
-            const sub = txt.substring(billIdx);
-            const lines = sub.split('\n');
-            let nameFound = "";
-            let addrFound = "";
-            for(let i=0; i<lines.length; i++) {
-                let line = lines[i].trim();
-                if(line.includes("Bill To:")) {
-                    let sameLine = line.replace("Bill To:","").trim();
-                    if(sameLine) nameFound = sameLine;
-                    continue; 
+    function parseOGQPDF(lines) {
+        const textLines = lines.map(l => l.map(i => i.str).join(' '));
+        const fullText = textLines.join('\n');
+
+        // Document type
+        if (/\bQUOTATION\b/i.test(fullText)) {
+            document.getElementById('docType').value = 'QUOTATION';
+        } else {
+            document.getElementById('docType').value = 'INVOICE';
+        }
+
+        // Invoice/Quotation # & Date (look for line right after INVOICE # / DATE)
+        for (let i = 0; i < textLines.length; i++) {
+            if (/(?:INVOICE|QUOTATION)\s*#/i.test(textLines[i]) && textLines[i + 1]) {
+                const next = textLines[i + 1];
+                const dateM = next.match(/(\d{2}-\d{2}-\d{4})/);
+                if (dateM) {
+                    const [dd, mm, yyyy] = dateM[1].split('-');
+                    document.getElementById('invDate').value = `${yyyy}-${mm}-${dd}`;
                 }
-                if(line.includes("Contact:")) break; 
-                if(!nameFound) { nameFound = line; continue; }
-                if(nameFound && !line.includes("Date") && !line.includes("NO.")) addrFound += line + "\n";
+                const noM = next.replace(/\d{2}-\d{2}-\d{4}/, '').match(/([A-Za-z0-9-]+)/);
+                if (noM) document.getElementById('invNo').value = noM[1];
             }
-            if(nameFound && !document.getElementById('clientName').value) document.getElementById('clientName').value = nameFound.toUpperCase();
-            document.getElementById('clientAddress').value = addrFound.trim();
-        }
-        
-        const con = txt.match(/Contact(?:\s*Person)?[:.\s]*([0-9-]+)\s*(?:\((.*?)\))?/i); 
-        if(con) {
-            document.getElementById('clientContact').value=con[1];
-            if(con[2]) document.getElementById('contactPerson').value=con[2];
+
+            if (/CUSTOMER\s*ID/i.test(textLines[i]) && textLines[i + 1]) {
+                const nextRow = lines[i + 1];
+                // Tokens on the right half (x > 300) belong to CUSTOMER ID & TERMS; left half is BILL TO name
+                const leftTokens = nextRow.filter(t => t.x < 300).map(t => t.str).join(' ').trim();
+                const rightTokens = nextRow.filter(t => t.x >= 300);
+                if (leftTokens) document.getElementById('clientName').value = leftTokens;
+                if (rightTokens.length >= 1) {
+                    document.getElementById('custId').value = rightTokens[0].str;
+                }
+                if (rightTokens.length >= 2) {
+                    document.getElementById('invTerms').value = rightTokens.slice(1).map(t => t.str).join(' ');
+                }
+            }
         }
 
-        const dMatch = txt.match(/Date[:\s]*(\d{1,2}[/-]\w+[/-]\d{4}|\d{2,4}[/-]\d{1,2}[/-]\d{1,4})/i);
-        if(dMatch) { 
-            let d = Date.parse(dMatch[1]); if(!isNaN(d)) { document.getElementById('invDate').valueAsDate=new Date(d); document.getElementById('eventDate').valueAsDate=new Date(d); }
+        // Tax rate
+        const taxRateM = fullText.match(/TAX\s*RATE\s*([\d.]+)\s*%/i);
+        if (taxRateM) {
+            document.getElementById('taxRate').value = parseFloat(taxRateM[1]) || 0;
         }
-        
-        document.getElementById('timeContainer').innerHTML='';
-        const tRegex = /(\d{1,2}:\d{2}\s?[AP]M)/gi;
-        const tMatch = txt.match(tRegex);
-        if(tMatch) {
-            tMatch.forEach(t => {
-                let [time,mod] = t.split(/\s?(?=[AP]M)/i); let [h,m]=time.split(':'); h=parseInt(h);
-                if(mod.toUpperCase()=='PM' && h<12) h+=12; if(mod.toUpperCase()=='AM' && h==12) h=0;
-                addTimeInput(`${h.toString().padStart(2,'0')}:${m}`);
-            });
-        } else { addTimeInput(); }
 
-        if(txt.includes("DELIVERY")) document.getElementById('deliveryMethod').value="Delivery";
-        else if(txt.includes("SET UP")) document.getElementById('deliveryMethod').value="Set Up";
-        else document.getElementById('deliveryMethod').value="Self Pick Up";
-        toggleLogistics();
+        // Items between DESCRIPTION header and Thank you / SUBTOTAL
+        let startIdx = textLines.findIndex(l => /DESCRIPTION/i.test(l) && /AMOUNT/i.test(l));
+        let endIdx = textLines.findIndex((l, idx) => idx > startIdx && (/SUBTOTAL/i.test(l) || /Thank you/i.test(l)));
+        if (endIdx === -1) endIdx = textLines.length;
 
-        document.getElementById('items-container').innerHTML='';
-        const lines = txt.split('\n');
+        document.getElementById('items-container').innerHTML = '';
         let hasItems = false;
-        
-        lines.forEach(line => {
-            const rowM = line.match(/(\d+)\s+(?:RM)?\s?([\d,.]+)\s+(?:RM)?\s?([\d,.]+)\s*$/i);
-            if(rowM) {
-                const qty = rowM[1];
-                const price = rowM[2].replace(/,/g,'');
-                let desc = line.substring(0, line.lastIndexOf(qty)).trim();
-                desc = desc.replace(/^\d+\s+/, '');
 
-                if(!desc.includes("DELIVERY") && !desc.includes("TRANSPORT") && !desc.includes("SET UP")) {
+        if (startIdx > -1) {
+            for (let i = startIdx + 1; i < endIdx; i++) {
+                const lineStr = textLines[i];
+                // Match: Description  Qty  UnitPrice  RM  Amount
+                const m = lineStr.match(/^(.+?)\s+([\d.]+)\s+([\d,]+\.\d{2})\s+RM\s*([\d,]+\.\d{2})$/i);
+                if (m) {
                     hasItems = true;
-                    addItemRow();
-                    const rows = document.querySelectorAll('.row-inputs');
-                    const last = rows[rows.length-1];
-                    last.querySelector('.i-desc').value = desc;
-                    last.querySelector('.i-qty').value = qty;
-                    last.querySelector('.i-price').value = price;
-                } else {
-                    if(desc.includes("TRANSPORT") || desc.includes("DELIVERY")) document.getElementById('logPrice').value = price;
-                    if(desc.includes("SET UP")) document.getElementById('setupPrice').value = price;
+                    addItemRow(m[1].trim(), m[2], m[3].replace(/,/g, ''));
                 }
-            } 
-            else if(line.trim().startsWith('-') && hasItems) {
-                addMenuRow();
-                const m = document.querySelectorAll('.row-menu input');
-                m[m.length-1].value = line.replace(/^-/,'').trim();
             }
-        });
-        if(!hasItems) addItemRow();
+        }
+
+        if (!hasItems) addItemRow();
+        updateEditorTotals();
+        alert("PDF imported successfully!");
     }
 
-    // --- STANDARD UI ---
+    // --- DOCUMENT NUMBER DISPLAY ---
     function updateDocNoDisplay() {
         const t = document.getElementById('docType').value;
-        const c = document.getElementById('invNo').value;
-        if(!c || c==(liveInvNo-1) || c==(liveQtNo-1) || c=="Loading...") document.getElementById('invNo').value = (t==='INVOICE')?liveInvNo:liveQtNo;
+        document.getElementById('editorDocNoLabel').innerText = (t === 'INVOICE') ? 'Invoice #' : 'Quotation #';
+        const inp = document.getElementById('invNo');
+        const c = inp.value;
+        if (!c || c == liveInvNo || c == liveQtNo || c == (liveInvNo - 1) || c == (liveQtNo - 1)) {
+            inp.value = (t === 'INVOICE') ? liveInvNo : liveQtNo;
+        }
     }
-    
-    // --- PREVIEW MODE TOGGLES ---
+
+    // --- PREVIEW MODE ---
     function enterPreviewMode() {
         updatePreviewData();
-        const wrapper = document.getElementById('preview-wrapper');
-        const ui = document.getElementById('editorUI');
-        const ctrls = document.getElementById('preview-controls');
-        
-        wrapper.style.display = 'flex';
-        ctrls.style.display = 'flex'; 
-        ui.style.display = 'none';
-        window.scrollTo(0,0);
-        
-        document.getElementById('invoice-paper').style.transform = '';
-        document.getElementById('invoice-paper').style.marginBottom = '';
+        document.getElementById('preview-wrapper').style.display = 'flex';
+        document.getElementById('preview-controls').style.display = 'flex';
+        document.getElementById('editorUI').style.display = 'none';
+        window.scrollTo(0, 0);
     }
 
     function exitPreviewMode() {
-        const wrapper = document.getElementById('preview-wrapper');
-        const ui = document.getElementById('editorUI');
-        const ctrls = document.getElementById('preview-controls');
-        
-        wrapper.style.display = 'none';
-        ctrls.style.display = 'none';
-        ui.style.display = 'block';
+        document.getElementById('preview-wrapper').style.display = 'none';
+        document.getElementById('preview-controls').style.display = 'none';
+        document.getElementById('editorUI').style.display = 'block';
     }
-    
-    // --- CONVERT ONLY ---
+
+    function updatePreviewData() {
+        const docType = document.getElementById('docType').value;
+        const isQuotation = (docType === 'QUOTATION');
+
+        const titleEl = document.getElementById('dispDocTitle');
+        titleEl.innerText = docType;
+        titleEl.className = isQuotation ? 'ogq-doc-title is-quotation' : 'ogq-doc-title';
+
+        document.getElementById('lblDocNo').innerText = isQuotation ? 'QUOTATION #' : 'INVOICE #';
+        document.getElementById('dispFooterDocType').innerText = isQuotation ? 'quotation' : 'invoice';
+
+        document.getElementById('dispInvNo').innerText = document.getElementById('invNo').value.trim();
+        document.getElementById('dispDate').innerText = formatDateDDMMYYYY(document.getElementById('invDate').value);
+        document.getElementById('dispCustId').innerText = document.getElementById('custId').value.trim();
+        document.getElementById('dispTerms').innerText = document.getElementById('invTerms').value.trim();
+
+        document.getElementById('dispClientName').innerText = document.getElementById('clientName').value.trim();
+        const details = document.getElementById('clientDetails').value.trim();
+        const detailsEl = document.getElementById('dispClientDetails');
+        detailsEl.innerText = details;
+        detailsEl.style.display = details ? 'block' : 'none';
+
+        // Populate items table (minimum 13 rows)
+        const tbody = document.getElementById('printItemsBody');
+        tbody.innerHTML = '';
+        const items = getItemsFromDOM();
+        let subtotal = 0;
+
+        items.forEach(item => {
+            const amount = item.qty * item.price;
+            subtotal += amount;
+            tbody.innerHTML += `
+                <tr>
+                    <td class="td-desc">${escapeHtml(item.desc)}</td>
+                    <td class="td-qty">${formatQty(item.qty)}</td>
+                    <td class="td-price">${formatMoney(item.price)}</td>
+                    <td class="td-amt"><div class="amt-flex"><span>RM</span><span>${formatMoney(amount)}</span></div></td>
+                </tr>
+            `;
+        });
+
+        const fillerCount = Math.max(0, MIN_TABLE_ROWS - items.length);
+        for (let i = 0; i < fillerCount; i++) {
+            tbody.innerHTML += `
+                <tr>
+                    <td class="td-desc">&nbsp;</td>
+                    <td class="td-qty"></td>
+                    <td class="td-price"></td>
+                    <td class="td-amt"><div class="amt-flex"><span>RM</span><span class="amt-dash">-</span></div></td>
+                </tr>
+            `;
+        }
+
+        // Totals
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const taxAmount = subtotal * (taxRate / 100);
+        const grandTotal = subtotal + taxAmount;
+
+        document.getElementById('dispSub').innerText = formatMoney(subtotal);
+        document.getElementById('dispTaxRate').innerText = taxRate.toFixed(2) + '%';
+
+        const taxCell = document.getElementById('dispTaxCell');
+        if (taxAmount > 0) {
+            taxCell.innerHTML = `<div class="amt-flex"><span>RM</span><span>${formatMoney(taxAmount)}</span></div>`;
+        } else {
+            taxCell.innerHTML = `<div class="amt-flex"><span></span><span class="amt-dash">-</span></div>`;
+        }
+
+        document.getElementById('dispTotal').innerText = formatMoney(grandTotal);
+    }
+
+    // --- CONVERT TO PDF ---
     function printPDF() {
         const paper = document.getElementById('invoice-paper');
         const ctrls = document.getElementById('preview-controls');
         const btn = document.getElementById('btnConvert');
-        const f = (document.getElementById('docType').value==='INVOICE') ? `CCIR-${document.getElementById('invNo').value} - ${document.getElementById('clientName').value}.pdf` : `CEQ${document.getElementById('invNo').value} - ${document.getElementById('clientName').value}.pdf`;
-        
+
+        const docType = document.getElementById('docType').value;
+        const invNo = document.getElementById('invNo').value.trim() || '000';
+        const clientRaw = document.getElementById('clientName').value.trim() || 'Cash';
+        const safeClient = clientRaw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+        const compactDate = formatDateCompact(document.getElementById('invDate').value);
+        const prefix = (docType === 'QUOTATION') ? 'QT_' : '';
+        const filename = `${prefix}${safeClient}_${invNo}_${compactDate}.pdf`;
+
         const originalText = btn.innerText;
         btn.innerText = "Generating...";
         btn.disabled = true;
-        
-        // 1. UNSCALE for High Res
-        const originalStyle = paper.getAttribute("style"); 
+
+        const originalStyle = paper.getAttribute("style");
+        paper.style.zoom = "1";
         paper.style.transform = "none";
         paper.style.margin = "0 auto";
         paper.style.boxShadow = "none";
-        paper.style.width = "210mm"; 
+        paper.style.width = "210mm";
         paper.style.minHeight = "297mm";
-        
-        ctrls.style.display = 'none'; 
-        window.scrollTo(0,0);
 
-        // Wait for style apply
+        ctrls.style.display = 'none';
+        window.scrollTo(0, 0);
+
         setTimeout(() => {
-            if (!window.jspdf) { 
-                alert("Error: PDF Library not loaded."); 
-                ctrls.style.display = 'flex'; btn.innerText=originalText; btn.disabled=false;
+            if (!window.jspdf) {
+                alert("Error: PDF Library not loaded.");
+                ctrls.style.display = 'flex';
+                btn.innerText = originalText;
+                btn.disabled = false;
                 return;
             }
-            
-            // --- PAGE BREAK LOGIC ---
-            const termsSection = document.querySelector('.terms-section');
-            const originalTermsMargin = termsSection.style.marginTop;
-            termsSection.style.marginTop = '40px'; 
-            
+
+            // Prevent summary block from splitting across pages if > 13 items
+            const summarySection = document.getElementById('summarySection');
+            const origSummaryMargin = summarySection.style.marginTop;
+            summarySection.style.marginTop = '0px';
+
             const pxPerMm = paper.offsetWidth / 210;
             const pageHeightPx = 297 * pxPerMm;
-            
-            const termsTop = termsSection.offsetTop;
-            const termsBottom = termsTop + termsSection.offsetHeight;
-            
-            const pageIndexTop = Math.floor(termsTop / pageHeightPx);
-            const pageIndexBottom = Math.floor(termsBottom / pageHeightPx);
-            
-            if (pageIndexTop !== pageIndexBottom) {
-                const targetTop = (pageIndexTop + 1) * pageHeightPx;
-                const marginToAdd = targetTop - termsTop + 40 + 20;
-                termsSection.style.marginTop = marginToAdd + 'px';
+            const sumTop = summarySection.offsetTop;
+            const footerEl = document.getElementById('footerSection');
+            const sumBottom = footerEl.offsetTop + footerEl.offsetHeight;
+
+            if (Math.floor(sumTop / pageHeightPx) !== Math.floor(sumBottom / pageHeightPx)) {
+                const targetTop = (Math.floor(sumTop / pageHeightPx) + 1) * pageHeightPx;
+                summarySection.style.marginTop = (targetTop - sumTop + 20) + 'px';
             }
-            // ------------------------
 
             const { jsPDF } = window.jspdf;
-            
-            html2canvas(paper, {scale:2, useCORS: true}).then(c => {
-                const img = c.toDataURL('image/png');
+
+            html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }).then(canvas => {
+                const img = canvas.toDataURL('image/png');
                 const doc = new jsPDF('p', 'mm', 'a4');
-                const imgWidth = 210; 
-                const pageHeight = 297; 
-                const imgHeight = c.height * imgWidth / c.width;
-                let heightLeft = imgHeight;
-                let position = 0;
+                const imgWidth = 210;
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-                doc.addImage(img, 'PNG', 0, position, imgWidth, imgHeight);
-                heightLeft -= pageHeight;
-
-                while (heightLeft > 0) {
-                    position = heightLeft - imgHeight;
-                    doc.addPage();
+                // If single page (allow tiny rounding tolerance of 2mm), fit cleanly on 1 page
+                if (imgHeight <= pageHeight + 2) {
+                    doc.addImage(img, 'PNG', 0, 0, imgWidth, Math.min(imgHeight, pageHeight));
+                } else {
+                    let heightLeft = imgHeight;
+                    let position = 0;
                     doc.addImage(img, 'PNG', 0, position, imgWidth, imgHeight);
                     heightLeft -= pageHeight;
+
+                    while (heightLeft > 1) {
+                        position = heightLeft - imgHeight;
+                        doc.addPage();
+                        doc.addImage(img, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
                 }
-                
-                doc.save(f);
-                
-                // Increment
-                const cur = document.getElementById('invNo').value;
-                const typ = document.getElementById('docType').value;
-                let isNew = false;
-                if(typ==='INVOICE' && cur==liveInvNo) isNew=true;
-                if(typ==='QUOTATION' && cur==liveQtNo) isNew=true;
-                if(isNew && db) { db.ref('counters/'+(typ==='INVOICE'?'invoice':'quotation')).transaction(v => (v||0)+1); }
-                else if(isNew) { if(typ==='INVOICE'){ liveInvNo++; localStorage.setItem('lastInvNo', liveInvNo); } else { liveQtNo++; localStorage.setItem('lastQtNo', liveQtNo); } updateDocNoDisplay(); }
-                
+
+                doc.save(filename);
+
+                // Auto-increment counter if using current live number
+                const cur = document.getElementById('invNo').value.trim();
+                let isNew = (docType === 'INVOICE' && cur == liveInvNo) || (docType === 'QUOTATION' && cur == liveQtNo);
+                if (isNew) {
+                    if (docType === 'INVOICE') {
+                        liveInvNo++;
+                        localStorage.setItem('ogq_lastInvNo', liveInvNo);
+                    } else {
+                        liveQtNo++;
+                        localStorage.setItem('ogq_lastQtNo', liveQtNo);
+                    }
+                    if (db) {
+                        db.ref('ogq/counters/' + (docType === 'INVOICE' ? 'invoice' : 'quotation')).transaction(v => (v || (docType === 'INVOICE' ? 104143 : 1001)) + 1).catch(() => {});
+                    }
+                }
+
                 // Restore UI
                 if (originalStyle) paper.setAttribute("style", originalStyle);
                 else paper.removeAttribute("style");
-                termsSection.style.marginTop = originalTermsMargin;
-                
+                summarySection.style.marginTop = origSummaryMargin;
                 ctrls.style.display = 'flex';
                 btn.innerText = originalText;
                 btn.disabled = false;
@@ -658,195 +1288,187 @@
                 alert("PDF Error: " + err.message);
                 if (originalStyle) paper.setAttribute("style", originalStyle);
                 else paper.removeAttribute("style");
-                termsSection.style.marginTop = originalTermsMargin;
+                summarySection.style.marginTop = origSummaryMargin;
                 ctrls.style.display = 'flex';
                 btn.innerText = originalText;
                 btn.disabled = false;
             });
-        }, 100);
+        }, 120);
     }
 
+    // --- EXPORT EXCEL ---
     function exportExcel() {
-        const d = [ ["Doc No", document.getElementById('invNo').value], ["Client", document.getElementById('clientName').value], ["Total", document.getElementById('dispTotal').innerText], ["",""], ["Description", "Qty", "Price", "Total"] ];
         const items = getItemsFromDOM();
-        items.forEach(x => {
-            if(x.type === 'item') {
-                d.push([x.desc, x.qty, x.price, x.qty * x.price]);
-                if(x.menus && x.menus.length > 0) {
-                    x.menus.forEach(m => {
-                        let mDesc = typeof m === 'string' ? m : m.desc;
-                        let mRem = typeof m === 'object' && m.remark ? ` (${m.remark})` : '';
-                        d.push([" - " + mDesc + mRem, "", "", ""]);
-                    });
-                }
-                if(x.remark) {
-                    d.push(["   Remark: " + x.remark, "", "", ""]);
-                }
-            }
+        let subtotal = 0;
+        const rows = [
+            [currentSettings.name],
+            [currentSettings.reg ? `(Co. Reg. no.: ${currentSettings.reg})` : ''],
+            [],
+            [document.getElementById('docType').value + ' #', document.getElementById('invNo').value, 'DATE', formatDateDDMMYYYY(document.getElementById('invDate').value)],
+            ['BILL TO', document.getElementById('clientName').value, 'CUSTOMER ID', document.getElementById('custId').value],
+            ['TERMS', document.getElementById('invTerms').value],
+            [],
+            ['DESCRIPTION', 'QTY', 'UNIT PRICE (RM)', 'AMOUNT (RM)']
+        ];
+        items.forEach(it => {
+            const amt = it.qty * it.price;
+            subtotal += amt;
+            rows.push([it.desc, it.qty, it.price, amt]);
         });
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const tax = subtotal * (taxRate / 100);
+        const total = subtotal + tax;
+        rows.push([]);
+        rows.push(['', '', 'SUBTOTAL', subtotal]);
+        rows.push(['', '', 'TAX RATE', taxRate + '%']);
+        rows.push(['', '', 'TAX', tax]);
+        rows.push(['', '', 'TOTAL', total]);
+
         const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet(d);
-        XLSX.utils.book_append_sheet(wb, ws, "Invoice");
-        XLSX.writeFile(wb, "Corals_Data.xlsx");
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, document.getElementById('docType').value);
+        const clientRaw = document.getElementById('clientName').value.trim() || 'Cash';
+        const safeClient = clientRaw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+        XLSX.writeFile(wb, `${safeClient}_${document.getElementById('invNo').value || 'OGQ'}.xlsx`);
     }
-    function togglePreview() { enterPreviewMode(); } 
-    function clearForm() { if(!confirm("Clear?")) return; document.querySelectorAll('input:not([readonly]), textarea').forEach(i => i.value = ''); document.getElementById('items-container').innerHTML = ''; addItemRow(); resetDates(); updateDocNoDisplay(); }
 
-    function updatePreviewData() {
-        document.getElementById('dispClientName').innerText = document.getElementById('clientName').value;
-        document.getElementById('dispClientAddr').innerText = document.getElementById('clientAddress').value;
-        document.getElementById('dispInvNo').innerText = document.getElementById('invNo').value;
-        document.getElementById('dispDate').innerText = formatDateDDMMYYYY(document.getElementById('invDate').value);
-        
-        const cNum = document.getElementById('clientContact').value; 
-        const cName = document.getElementById('contactPerson').value;
-        let contactDisplay = cNum;
-        if(cName) contactDisplay += ` (${cName})`;
-        document.getElementById('dispContact').innerText = contactDisplay;
+    function clearForm() {
+        if (!confirm("Clear form?")) return;
+        document.getElementById('clientName').value = 'Cash';
+        document.getElementById('clientDetails').value = '';
+        document.getElementById('custId').value = '001';
+        document.getElementById('invTerms').value = currentSettings.defaultTerms || 'Due Upon Receipt';
+        document.getElementById('taxRate').value = '0';
+        document.getElementById('ocrInput').value = '';
+        document.getElementById('items-container').innerHTML = '';
+        addItemRow();
+        resetDates();
+        updateDocNoDisplay();
+        updateEditorTotals();
+    }
 
-        document.getElementById('dispEventDate').innerText = formatDateDDMMYYYY(document.getElementById('eventDate').value);
-        document.getElementById('dispEventTime').innerText = getAllTimeStrings();
-        document.getElementById('dispMethod').innerText = document.getElementById('deliveryMethod').value;
-        document.getElementById('dispRemarks').innerText = document.getElementById('invRemarks').value;
-        document.getElementById('lblDocNo').innerText = (document.getElementById('docType').value === 'INVOICE') ? "INVOICE NO." : "QUOTE NO.";
+    // --- SETTINGS ---
+    function openSettings() {
+        document.getElementById('settingsModal').style.display = 'block';
+        document.getElementById('setCompName').value = currentSettings.name;
+        document.getElementById('setRegNo').value = currentSettings.reg;
+        document.getElementById('setAddr').value = currentSettings.addr.replace(/<br\s*\/?>/gi, '\n');
+        document.getElementById('setPhone').value = currentSettings.phone;
+        document.getElementById('setEmail').value = currentSettings.email;
+        document.getElementById('setBank').value = currentSettings.bank;
+        document.getElementById('setAcc').value = currentSettings.acc;
+        document.getElementById('setRecipient').value = currentSettings.recipient;
+        document.getElementById('setDefaultTerms').value = currentSettings.defaultTerms || 'Due Upon Receipt';
+    }
 
-        const tbody = document.getElementById('printItemsBody'); tbody.innerHTML = '';
-        const items = getItemsFromDOM();
-        let foodCost = 0, transportCost = 0, grandTotal = 0, count = 0;
+    function closeSettings() {
+        document.getElementById('settingsModal').style.display = 'none';
+    }
 
-        items.forEach(item => {
-            if(item.type === 'item') {
-                count++; let total = item.qty * item.price;
-                if(item.isLogistics) transportCost += total; else foodCost += total;
-                grandTotal += total;
-                
-                let descHtml = item.desc;
-                let extraParts = [];
-                if(item.date) {
-                    let dStr = formatDateDDMMYYYY(item.date);
-                    if(item.tilChecked && item.tilDate) {
-                        dStr += " to " + formatDateDDMMYYYY(item.tilDate);
-                    }
-                    extraParts.push(dStr);
-                }
-                if(item.time) {
-                    extraParts.push(formatTime12hr(item.time));
-                }
-                if(extraParts.length > 0) {
-                    descHtml += `<br><span style="font-size:10px; color:#555; font-weight:normal;">(${extraParts.join(', ')})</span>`;
-                }
-                
-                let pDisp = (item.desc === 'SELF PICK UP') ? '-' : 'RM ' + item.price.toFixed(2);
-                let tDisp = (item.desc === 'SELF PICK UP') ? '-' : 'RM ' + total.toFixed(2);
-                let qDisp = (item.desc === 'SELF PICK UP') ? '-' : item.qty;
-                
-                tbody.innerHTML += `<tr><td style="font-weight:bold;">${count}</td><td style="font-weight:bold;">${descHtml}</td><td>${qDisp}</td><td>${pDisp}</td><td>${tDisp}</td></tr>`;
-                
-                if(item.menus && item.menus.length > 0) {
-                    item.menus.forEach(m => {
-                        let mDesc = typeof m === 'string' ? m : m.desc;
-                        let mRemark = typeof m === 'object' && m.remark ? m.remark : '';
-                        tbody.innerHTML += `<tr><td></td><td style="padding-left:20px;">- ${mDesc}</td><td></td><td></td><td></td></tr>`;
-                        if(mRemark) {
-                            tbody.innerHTML += `<tr><td></td><td style="padding-left:35px; color:#666; font-size:10px; font-style:italic;">* ${mRemark.replace(/\n/g,'<br>')}</td><td></td><td></td><td></td></tr>`;
-                        }
-                    });
-                }
-                if(item.remark) {
-                    let prefix = item.isLogistics ? "" : "Remark:- ";
-                    tbody.innerHTML += `<tr><td></td><td style="padding-left:20px; color:#444; font-size:11px;">${prefix}${item.remark.replace(/\n/g,'<br>')}</td><td></td><td></td><td></td></tr>`;
-                }
-            } 
-        });
-
-        let discountAmount = 0;
-        if(document.getElementById('chkDiscount').checked) {
-            const dType = document.getElementById('discType').value; const dVal = parseFloat(document.getElementById('discVal').value) || 0;
-            const target = document.getElementById('discTarget').value;
-            let base = (target === 'food') ? foodCost : (target === 'transport') ? transportCost : grandTotal;
-            discountAmount = (dType === 'percent') ? base * (dVal/100) : dVal;
-            const waive = document.getElementById('waiveTarget').value;
-            if(waive !== 'none') { items.forEach(i => { if(i.isLogistics && i.subType === waive) discountAmount += (i.qty * i.price); }); }
+    function saveSettings() {
+        const s = {
+            name: document.getElementById('setCompName').value.trim(),
+            reg: document.getElementById('setRegNo').value.trim(),
+            addr: document.getElementById('setAddr').value.trim().replace(/\n/g, '<br>'),
+            phone: document.getElementById('setPhone').value.trim(),
+            email: document.getElementById('setEmail').value.trim(),
+            bank: document.getElementById('setBank').value.trim(),
+            acc: document.getElementById('setAcc').value.trim(),
+            recipient: document.getElementById('setRecipient').value.trim(),
+            defaultTerms: document.getElementById('setDefaultTerms').value.trim() || 'Due Upon Receipt'
+        };
+        applySettingsToUI(s);
+        localStorage.setItem('ogq_settings', JSON.stringify(s));
+        if (db) {
+            db.ref('ogq/settings').set(s).catch(() => {});
         }
-        let finalTotal = Math.max(0, grandTotal - discountAmount);
-        document.getElementById('dispSub').innerText = grandTotal.toFixed(2);
-        const rowDisc = document.getElementById('rowDiscount');
-        if(discountAmount > 0) { rowDisc.style.display = 'flex'; document.getElementById('dispDisc').innerText = discountAmount.toFixed(2); } else { rowDisc.style.display = 'none'; }
-        document.getElementById('dispTotal').innerText = finalTotal.toFixed(2);
-        document.getElementById('dispWords').innerText = getMoneyText(finalTotal.toFixed(2));
+        alert("Settings saved!");
+        closeSettings();
     }
-    function openSettings() { document.getElementById('settingsModal').style.display='block'; document.getElementById('setCompName').value=currentSettings.name; document.getElementById('setRegNo').value=currentSettings.reg; document.getElementById('setAddr').value=currentSettings.addr.replace(/<br>/g,'\n'); document.getElementById('setContact').value=currentSettings.contact; document.getElementById('setBank').value=currentSettings.bank; document.getElementById('setAcc').value=currentSettings.acc; document.getElementById('setPayable').value=currentSettings.payable; document.getElementById('setNotes').value=currentSettings.notes.replace(/<br>/g,'\n'); }
-    function closeSettings() { document.getElementById('settingsModal').style.display='none'; }
-    async function saveSettings() { const rf=f=>new Promise(r=>{if(!f)return r(null);const fr=new FileReader();fr.onload=e=>r(e.target.result);fr.readAsDataURL(f);}); const l=await rf(document.getElementById('settingLogoInput').files[0]); const q=await rf(document.getElementById('settingQRInput').files[0]); const s={name:document.getElementById('setCompName').value, reg:document.getElementById('setRegNo').value, addr:document.getElementById('setAddr').value.replace(/\n/g,'<br>'), contact:document.getElementById('setContact').value, bank:document.getElementById('setBank').value, acc:document.getElementById('setAcc').value, payable:document.getElementById('setPayable').value, notes:document.getElementById('setNotes').value.replace(/\n/g,'<br>'), logo:l||currentSettings.logo||"", qr:q||currentSettings.qr||""}; if(db) db.ref('settings').set(s); else { localStorage.setItem('compSettings',JSON.stringify(s)); currentSettings=s; applySettingsToUI(s); } alert("Saved!"); closeSettings(); }
 
-    // --- LIST MANAGEMENT ---
-    function openMenuUpdate() { closeSettings(); document.getElementById('menuUpdateModal').style.display='block'; }
-    function closeMenuUpdate() { document.getElementById('menuUpdateModal').style.display='none'; openSettings(); }
-    
+    // --- LIST MANAGEMENT (PRODUCTS & CUSTOMERS) ---
+    function openListsMenu() {
+        closeSettings();
+        document.getElementById('listsMenuModal').style.display = 'block';
+    }
+    function closeListsMenu() {
+        document.getElementById('listsMenuModal').style.display = 'none';
+        openSettings();
+    }
+
     function openListManage(type) {
         currentListType = type;
-        document.getElementById('menuUpdateModal').style.display='none';
-        document.getElementById('listManageTitle').innerText = (type === 'services') ? 'Type Of Services' : 'MENUs';
-        document.getElementById('listManageModal').style.display='block';
+        document.getElementById('listsMenuModal').style.display = 'none';
+        document.getElementById('listManageTitle').innerText = (type === 'products') ? 'Products' : 'Customers';
+        document.getElementById('listManageModal').style.display = 'block';
         renderList();
     }
-    function closeListManage() { document.getElementById('listManageModal').style.display='none'; document.getElementById('menuUpdateModal').style.display='block'; }
-    
+    function closeListManage() {
+        document.getElementById('listManageModal').style.display = 'none';
+        document.getElementById('listsMenuModal').style.display = 'block';
+    }
+
     function saveLists() {
-        if(db) db.ref('lists').set(listsData);
-        else localStorage.setItem('compLists', JSON.stringify(listsData));
+        localStorage.setItem('ogq_lists', JSON.stringify(listsData));
+        if (db) db.ref('ogq/lists').set(listsData).catch(() => {});
+        updateDatalists();
     }
-    
+
     function updateDatalists() {
-        let dlS = document.getElementById('servicesList');
-        if(!dlS) { dlS = document.createElement('datalist'); dlS.id = 'servicesList'; document.body.appendChild(dlS); }
-        dlS.innerHTML = '';
-        if(listsData.services) {
-            listsData.services.forEach(item => { const opt = document.createElement('option'); opt.value = item; dlS.appendChild(opt); });
-        }
-        
-        let dlM = document.getElementById('menusList');
-        if(!dlM) { dlM = document.createElement('datalist'); dlM.id = 'menusList'; document.body.appendChild(dlM); }
-        dlM.innerHTML = '';
-        if(listsData.menus) {
-            listsData.menus.forEach(item => { const opt = document.createElement('option'); opt.value = item; dlM.appendChild(opt); });
-        }
+        let dlP = document.getElementById('productsList');
+        if (!dlP) { dlP = document.createElement('datalist'); dlP.id = 'productsList'; document.body.appendChild(dlP); }
+        dlP.innerHTML = '';
+        (listsData.products || []).forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            dlP.appendChild(opt);
+        });
+
+        let dlC = document.getElementById('customersList');
+        if (!dlC) { dlC = document.createElement('datalist'); dlC.id = 'customersList'; document.body.appendChild(dlC); }
+        dlC.innerHTML = '';
+        (listsData.customers || []).forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            dlC.appendChild(opt);
+        });
     }
-    
+
     function addListItem() {
-        const item = prompt("Enter new item:");
-        if(item && item.trim()) {
+        const label = (currentListType === 'products') ? 'product name' : 'customer name';
+        const item = prompt(`Enter new ${label}:`);
+        if (item && item.trim()) {
+            if (!listsData[currentListType]) listsData[currentListType] = [];
             listsData[currentListType].push(item.trim());
             saveLists();
             renderList();
         }
     }
-    
+
     function renderList() {
         const c = document.getElementById('listManageContainer');
         c.innerHTML = '';
-        const list = listsData[currentListType];
+        const list = listsData[currentListType] || [];
         list.forEach((item, index) => {
             const div = document.createElement('div');
             div.className = 'list-item-box';
             div.innerText = item;
-            
-            div.oncontextmenu = function() { return false; };
-            
-            const startPress = (e) => { longPressTimer = setTimeout(() => enableEditMode(index), 2000); };
+            div.oncontextmenu = () => false;
+
+            const startPress = () => { longPressTimer = setTimeout(() => enableEditMode(index), 2000); };
             const cancelPress = () => { clearTimeout(longPressTimer); };
-            
-            div.addEventListener('touchstart', startPress, {passive: true});
+
+            div.addEventListener('touchstart', startPress, { passive: true });
             div.addEventListener('touchend', cancelPress);
             div.addEventListener('touchmove', cancelPress);
             div.addEventListener('mousedown', startPress);
             div.addEventListener('mouseup', cancelPress);
             div.addEventListener('mouseleave', cancelPress);
-            
+
             c.appendChild(div);
         });
     }
-    
+
     window.confirmDelete = function(index) {
         listsData[currentListType].splice(index, 1);
         saveLists();
@@ -855,55 +1477,52 @@
 
     function enableEditMode(index) {
         const c = document.getElementById('listManageContainer');
-        const list = listsData[currentListType];
-        
-        c.innerHTML = ''; 
+        const list = listsData[currentListType] || [];
+        c.innerHTML = '';
         list.forEach((item, idx) => {
-            if(idx === index) {
+            if (idx === index) {
                 const wrap = document.createElement('div');
-                
                 const div = document.createElement('div');
                 div.className = 'list-item-box editing';
-                
+
                 const inp = document.createElement('input');
                 inp.className = 'list-item-input';
                 inp.value = item;
-                
+
                 const checkDelete = () => {
-                    if(inp.value.trim() === '') {
-                        if(!document.getElementById('delConfirm-'+idx)) {
+                    if (inp.value.trim() === '') {
+                        if (!document.getElementById('delConfirm-' + idx)) {
                             const conf = document.createElement('div');
-                            conf.id = 'delConfirm-'+idx;
+                            conf.id = 'delConfirm-' + idx;
                             conf.className = 'list-delete-confirm';
                             conf.innerHTML = `<span>Delete item?</span> <button class="btn-mini btn-mini-red" onmousedown="confirmDelete(${idx}); event.preventDefault();">Confirm to delete</button>`;
                             wrap.appendChild(conf);
                         }
                     } else {
-                        const conf = document.getElementById('delConfirm-'+idx);
-                        if(conf) conf.remove();
+                        const conf = document.getElementById('delConfirm-' + idx);
+                        if (conf) conf.remove();
                     }
                 };
-                
+
                 inp.addEventListener('input', checkDelete);
                 inp.addEventListener('blur', () => {
                     setTimeout(() => {
-                        if(inp.value.trim() !== '') {
+                        if (inp.value.trim() !== '') {
                             list[idx] = inp.value.trim();
                             saveLists();
                         }
                         renderList();
                     }, 150);
                 });
-                
+
                 div.appendChild(inp);
                 wrap.appendChild(div);
                 c.appendChild(wrap);
-                
+
                 setTimeout(() => {
                     inp.focus();
                     inp.setSelectionRange(inp.value.length, inp.value.length);
                 }, 10);
-                
             } else {
                 const div = document.createElement('div');
                 div.className = 'list-item-box';
@@ -911,10 +1530,8 @@
                 c.appendChild(div);
             }
         });
-        
-        if(navigator.vibrate) navigator.vibrate(50);
+        if (navigator.vibrate) navigator.vibrate(50);
     }
-
 </script>
 </body>
 </html>
